@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GymLog">
+<meta name="theme-color" content="#0a0a0a">
+<title>GymLog</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap');
+  :root {
+    --bg:#0a0a0a; --surface:#111; --border:#1e1e1e;
+    --accent:#c8f542; --accent2:#f5a623; --text:#ccc; --muted:#444; --danger:#ff4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;
+    max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:100px;overflow-x:hidden;}
+
+  /* ── SCREENS ── */
+  .screen{display:none;flex-direction:column;align-items:center;justify-content:center;
+    min-height:100vh;padding:40px 28px;text-align:center;}
+  .screen.active{display:flex;}
+  #app-screen{display:none;text-align:left;}
+  #app-screen.active{display:block;}
+
+  /* ── START ── */
+  .logo{font-family:'Bebas Neue',sans-serif;font-size:80px;color:var(--accent);
+    letter-spacing:4px;line-height:0.9;margin-bottom:6px;}
+  .logo-sub{font-size:9px;color:var(--muted);letter-spacing:4px;text-transform:uppercase;margin-bottom:52px;}
+  .field-label{font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;
+    margin-bottom:8px;align-self:flex-start;width:100%;}
+  .start-input{background:var(--surface);border:1px solid var(--border);color:#fff;
+    font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;
+    padding:14px 18px;border-radius:8px;outline:none;width:100%;margin-bottom:28px;
+    transition:border-color 0.2s;}
+  .start-input:focus{border-color:#333;}
+  .start-input::placeholder{color:#2a2a2a;}
+  .muscle-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-bottom:36px;}
+  .chip{padding:10px 12px;background:var(--surface);border:1px solid var(--border);
+    border-radius:6px;font-size:11px;color:var(--muted);cursor:pointer;
+    transition:all 0.2s;font-family:'Space Mono',monospace;touch-action:manipulation;}
+  .chip.on{border-color:var(--accent);color:var(--accent);background:rgba(200,245,66,0.05);}
+  .btn-primary{width:100%;padding:18px;background:var(--accent);border:none;color:#000;
+    font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;
+    border-radius:8px;cursor:pointer;transition:opacity 0.2s;touch-action:manipulation;}
+  .btn-primary:active{opacity:0.8;}
+
+  /* ── HEADER ── */
+  .header{padding:32px 20px 16px;border-bottom:1px solid var(--border);
+    position:sticky;top:0;background:rgba(10,10,10,0.96);backdrop-filter:blur(12px);z-index:10;}
+  .header-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+  .header-left{flex:1;min-width:0;}
+  .date-line{font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:4px;}
+  .session-title{font-family:'Bebas Neue',sans-serif;font-size:26px;color:#fff;
+    letter-spacing:2px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .session-muscles{font-size:9px;color:var(--accent);letter-spacing:2px;margin-top:3px;}
+  .btn-end{background:transparent;border:1px solid #2a2a2a;color:#555;
+    font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;
+    text-transform:uppercase;padding:8px 12px;border-radius:5px;cursor:pointer;
+    white-space:nowrap;transition:all 0.2s;flex-shrink:0;margin-top:4px;touch-action:manipulation;}
+  .btn-end:active{border-color:var(--danger);color:var(--danger);}
+  .prog-labels{display:flex;justify-content:space-between;font-size:9px;
+    letter-spacing:2px;color:var(--muted);margin:14px 0 5px;}
+  .prog-labels span:last-child{color:var(--accent);}
+  .prog-bar{height:2px;background:#1a1a1a;border-radius:2px;overflow:hidden;}
+  .prog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width 0.5s cubic-bezier(.4,0,.2,1);}
+
+  /* ── CARDS ── */
+  #exercises-container{padding:16px 16px 0;}
+  .ex-card{background:var(--surface);border:1px solid var(--border);
+    border-radius:10px;padding:18px;margin-bottom:14px;}
+  .card-head{display:flex;gap:10px;margin-bottom:14px;align-items:center;}
+  .card-head-left{flex:1;min-width:0;}
+  .ex-name{background:none;border:none;border-bottom:1px solid #222;outline:none;
+    color:#fff;font-family:'Space Mono',monospace;font-size:14px;font-weight:700;
+    width:100%;padding:2px 0;margin-bottom:8px;}
+  .ex-name::placeholder{color:var(--muted);}
+  .muscle-sel{background:#0d0d0d;border:1px solid #222;color:var(--accent);
+    font-family:'Space Mono',monospace;font-size:10px;padding:4px 8px;
+    border-radius:4px;letter-spacing:1px;outline:none;cursor:pointer;}
+  .btn-del{background:none;border:none;color:#2a2a2a;font-size:16px;cursor:pointer;
+    padding:4px;transition:color 0.2s;flex-shrink:0;touch-action:manipulation;}
+  .btn-del:active{color:var(--danger);}
+  .rest-row{display:flex;align-items:center;gap:8px;background:#0d0d0d;
+    border-radius:6px;padding:8px 12px;margin-bottom:14px;}
+  .rest-lbl{font-size:9px;color:var(--muted);letter-spacing:3px;flex:1;}
+  .rest-val{color:var(--accent);font-size:14px;min-width:44px;text-align:center;}
+  .sets-hdr{display:grid;grid-template-columns:22px 1fr 1fr 34px;gap:6px;margin-bottom:8px;}
+  .col-lbl{font-size:9px;color:#333;letter-spacing:2px;text-transform:uppercase;}
+  .set-row{display:grid;grid-template-columns:22px 1fr 1fr 34px;gap:6px;
+    align-items:center;margin-bottom:8px;transition:opacity 0.3s;}
+  .set-row.done{opacity:0.35;}
+  .set-num{font-size:10px;color:#333;text-align:center;}
+  .set-ctrl{display:flex;align-items:center;gap:3px;}
+  .set-ctrl .unit{font-size:9px;color:#333;}
+  .num-in{background:transparent;border:none;border-bottom:1px solid #1e1e1e;
+    outline:none;color:#bbb;font-family:'Space Mono',monospace;font-size:13px;
+    width:34px;text-align:center;padding:1px;-webkit-appearance:none;}
+  .num-in:focus{border-bottom-color:#444;}
+  .btn-sm{width:26px;height:26px;background:#161616;border:1px solid #222;
+    color:#555;border-radius:3px;cursor:pointer;font-size:16px;line-height:1;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    user-select:none;transition:all 0.1s;touch-action:manipulation;}
+  .btn-sm:active{background:#2a2a2a;color:#aaa;}
+  .btn-check{width:32px;height:32px;border-radius:50%;border:1.5px solid #2a2a2a;
+    background:transparent;cursor:pointer;display:flex;align-items:center;
+    justify-content:center;transition:all 0.2s;font-size:14px;flex-shrink:0;
+    touch-action:manipulation;}
+  .btn-check.done{background:var(--accent);border-color:var(--accent);}
+  .btn-add-set{width:100%;margin-top:10px;padding:10px;background:transparent;
+    border:1px dashed #1e1e1e;color:#333;border-radius:6px;cursor:pointer;
+    font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;
+    text-transform:uppercase;transition:all 0.2s;touch-action:manipulation;}
+  .btn-add-set:active{border-color:#444;color:#666;}
+  .btn-add-ex{width:100%;padding:16px;background:transparent;border:1px solid var(--border);
+    color:#444;border-radius:10px;cursor:pointer;font-family:'Space Mono',monospace;
+    font-size:11px;letter-spacing:3px;text-transform:uppercase;transition:all 0.2s;
+    touch-action:manipulation;}
+  .btn-add-ex:active{border-color:#333;color:#888;}
+
+  /* ── END ── */
+  .end-icon{font-size:56px;margin-bottom:16px;}
+  .end-title{font-family:'Bebas Neue',sans-serif;font-size:52px;color:var(--accent);
+    letter-spacing:3px;line-height:1;margin-bottom:8px;}
+  .end-sub{font-size:10px;color:var(--muted);letter-spacing:3px;margin-bottom:36px;}
+  .end-stats{width:100%;background:var(--surface);border:1px solid var(--border);
+    border-radius:10px;padding:24px;margin-bottom:28px;}
+  .stat-row{display:flex;justify-content:space-between;align-items:center;
+    padding:10px 0;border-bottom:1px solid var(--border);}
+  .stat-row:last-child{border-bottom:none;}
+  .stat-lbl{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+  .stat-val{font-size:20px;color:#fff;font-family:'Bebas Neue',sans-serif;}
+
+  /* ── REST OVERLAY ── */
+  .overlay{position:fixed;inset:0;background:rgba(10,10,10,0.95);display:flex;
+    flex-direction:column;align-items:center;justify-content:center;z-index:999;
+    backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity 0.3s;}
+  .overlay.on{opacity:1;pointer-events:all;}
+  .t-ring{position:relative;width:180px;height:180px;margin-bottom:28px;}
+  .t-ring svg{position:absolute;top:0;left:0;}
+  .t-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:'Bebas Neue',sans-serif;font-size:72px;color:var(--accent);
+    letter-spacing:-2px;line-height:1;}
+  .t-num.flash{animation:flash 0.4s ease 3;}
+  @keyframes flash{0%,100%{opacity:1}50%{opacity:0.1}}
+  .t-lbl{font-size:10px;color:var(--muted);letter-spacing:4px;text-transform:uppercase;margin-bottom:8px;}
+  .t-ex{font-size:12px;color:#444;margin-bottom:32px;max-width:240px;text-align:center;}
+  .btn-skip{background:transparent;border:1px solid #222;color:#555;padding:10px 32px;
+    border-radius:5px;cursor:pointer;font-family:'Space Mono',monospace;
+    font-size:10px;letter-spacing:3px;text-transform:uppercase;touch-action:manipulation;}
+
+  .wdot{width:5px;height:5px;border-radius:50%;background:var(--accent);
+    display:inline-block;margin-right:5px;animation:pd 2s infinite;vertical-align:middle;}
+  @keyframes pd{0%,100%{opacity:1}50%{opacity:0.2}}
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+
+  /* ── SWIPE BAR ── */
+  .swipe-wrap{
+    width:280px;height:56px;background:#161616;border:1px solid #2a2a2a;
+    border-radius:28px;position:relative;overflow:hidden;margin-top:28px;
+    user-select:none;touch-action:none;flex-shrink:0;
+  }
+  .swipe-track{
+    position:absolute;inset:0;display:flex;align-items:center;
+    justify-content:flex-end;padding-right:20px;
+    font-size:9px;color:#2a2a2a;letter-spacing:3px;text-transform:uppercase;
+    pointer-events:none;
+  }
+  .swipe-thumb{
+    position:absolute;left:4px;top:4px;width:48px;height:48px;
+    background:var(--accent);border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:20px;cursor:grab;
+    box-shadow:0 0 16px rgba(200,245,66,0.25);
+    transition:box-shadow 0.2s;will-change:transform;
+  }
+  .swipe-thumb:active{cursor:grabbing;}
+  .swipe-thumb.released{transition:left 0.3s cubic-bezier(.4,0,.2,1);}
+  .swipe-thumb.success{background:var(--accent2);box-shadow:0 0 24px rgba(245,166,35,0.4);}
+  .swipe-next-label{
+    font-size:10px;color:#333;letter-spacing:2px;text-transform:uppercase;
+    margin-top:12px;text-align:center;min-height:16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- START -->
+<div id="start-screen" class="screen active">
+  <div class="logo">GYM<br>LOG</div>
+  <div class="logo-sub">Tu sesión de hoy</div>
+  <p class="field-label">Nombre de la sesión</p>
+  <input id="start-name" class="start-input" placeholder="PUSH / PIERNAS / ..."
+    maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false">
+  <p class="field-label" style="margin-bottom:12px">Grupos musculares</p>
+  <div class="muscle-grid" id="muscle-grid"></div>
+  <button class="btn-primary" onclick="startSession()">EMPEZAR →</button>
+</div>
+
+<!-- APP -->
+<div id="app-screen">
+  <div class="header">
+    <div class="header-top">
+      <div class="header-left">
+        <div class="date-line" id="date-line"></div>
+        <div class="session-title" id="sess-title">Entrenamiento</div>
+        <div class="session-muscles" id="sess-muscles"></div>
+      </div>
+      <button class="btn-end" onclick="confirmEnd()">Finalizar ✓</button>
+    </div>
+    <div class="prog-labels">
+      <span><span class="wdot" id="wdot" style="display:none"></span>PROGRESO</span>
+      <span id="prog-txt">0/0 series</span>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+  <div id="exercises-container"></div>
+  <div style="padding:0 16px;">
+    <button class="btn-add-ex" onclick="addExercise()">+ Ejercicio</button>
+  </div>
+</div>
+
+<!-- END -->
+<div id="end-screen" class="screen">
+  <div class="end-icon">💪</div>
+  <div class="end-title">Sesión<br>Completada</div>
+  <div class="end-sub" id="end-sub"></div>
+  <div class="end-stats" id="end-stats"></div>
+  <button class="btn-primary" onclick="newSession()">NUEVA SESIÓN →</button>
+</div>
+
+<!-- REST OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="t-ring">
+    <svg width="180" height="180">
+      <circle cx="90" cy="90" r="80" fill="none" stroke="#1a1a1a" stroke-width="8"/>
+      <circle id="arc" cx="90" cy="90" r="80" fill="none" stroke="#c8f542" stroke-width="8"
+        stroke-dasharray="502.65" stroke-dashoffset="502.65"
+        stroke-linecap="round" transform="rotate(-90 90 90)"
+        style="transition:stroke-dashoffset 0.95s linear"/>
+    </svg>
+    <div class="t-num" id="t-num">0</div>
+  </div>
+  <p class="t-lbl" id="t-lbl">Descanso</p>
+  <p class="t-ex" id="t-ex"></p>
+  <div class="swipe-wrap" id="swipe-wrap">
+    <div class="swipe-track" id="swipe-track">SALTAR &nbsp;→</div>
+    <div class="swipe-thumb" id="swipe-thumb">→</div>
+  </div>
+  <div class="swipe-next-label" id="swipe-next-label"></div>
+</div>
+
+<script>
+const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Piernas","Glúteos","Core","Trapecio","Pantorrillas"];
+const CIRC = 502.65;
+let state = { screen:'start', sessionName:'', muscles:[], exercises:[], startTime:null };
+let timerIv=null, tRem=0, tTotal=0, wakeLock=null, audioCtx=null, _uid=Date.now();
+
+function uid(){ return ++_uid; }
+function saveState(){ localStorage.setItem('gymlog3', JSON.stringify(state)); }
+function loadState(){ try{ const s=localStorage.getItem('gymlog3'); if(s) state=JSON.parse(s); }catch(e){} }
+
+function makeEx(muscle){
+  return {id:uid(), name:'', muscle:muscle||state.muscles[0]||MUSCLES[0], restSeconds:60,
+    sets:[{id:uid(), reps:10, weight:20, done:false}]};
+}
+function makeSet(r,w){ return {id:uid(), reps:r||10, weight:w||20, done:false}; }
+
+// ── SCREENS ──────────────────────────────────────────────────────────────────
+function show(name){
+  document.getElementById('start-screen').classList.toggle('active', name==='start');
+  document.getElementById('app-screen').classList.toggle('active', name==='app');
+  document.getElementById('end-screen').classList.toggle('active', name==='end');
+  state.screen = name;
+}
+
+// ── START ─────────────────────────────────────────────────────────────────────
+function buildGrid(){
+  const g = document.getElementById('muscle-grid');
+  g.innerHTML = '';
+  MUSCLES.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.muscles.includes(m)?' on':'');
+    b.textContent = m;
+    b.onclick = () => { b.classList.toggle('on'); const i=state.muscles.indexOf(m);
+      if(i>=0) state.muscles.splice(i,1); else state.muscles.push(m); };
+    g.appendChild(b);
+  });
+}
+
+function startSession(){
+  state.sessionName = document.getElementById('start-name').value.trim() || 'Entrenamiento';
+  state.startTime = Date.now();
+  if(!state.exercises.length){
+    state.exercises = state.muscles.length ? state.muscles.map(m=>makeEx(m)) : [makeEx()];
+  }
+  saveState();
+  show('app');
+  renderHeader();
+  renderExercises();
+  requestWakeLock();
+}
+
+// ── HEADER ────────────────────────────────────────────────────────────────────
+function renderHeader(){
+  document.getElementById('sess-title').textContent = state.sessionName;
+  document.getElementById('sess-muscles').textContent = state.muscles.join(' · ');
+  const d = new Date();
+  document.getElementById('date-line').textContent =
+    d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+  updateProgress();
+}
+
+function updateProgress(){
+  const total = state.exercises.reduce((a,e)=>a+e.sets.length,0);
+  const done  = state.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+  document.getElementById('prog-txt').textContent = `${done}/${total} series`;
+  document.getElementById('prog-fill').style.width = total?`${(done/total)*100}%`:'0%';
+}
+
+// ── EXERCISES — DOM patching (no full re-render → keyboard stays open) ────────
+function renderExercises(){
+  const ct = document.getElementById('exercises-container');
+  // remove deleted
+  ct.querySelectorAll('.ex-card').forEach(card=>{
+    if(!state.exercises.find(e=>e.id==card.dataset.eid)) card.remove();
+  });
+  // add/patch
+  state.exercises.forEach(ex=>{
+    let card = ct.querySelector(`.ex-card[data-eid="${ex.id}"]`);
+    if(!card){ card=buildCard(ex); ct.appendChild(card); }
+    else patchCard(card,ex);
+  });
+}
+
+function buildCard(ex){
+  const card = document.createElement('div');
+  card.className='ex-card'; card.dataset.eid=ex.id;
+
+  // ─ header ─
+  const head=document.createElement('div'); head.className='card-head';
+  const hl=document.createElement('div'); hl.className='card-head-left';
+
+  const nameIn=document.createElement('input');
+  nameIn.className='ex-name'; nameIn.placeholder='Nombre del ejercicio';
+  nameIn.value=ex.name; nameIn.autocomplete='off'; nameIn.autocorrect='off';
+  nameIn.autocapitalize='sentences'; nameIn.spellcheck=false;
+  // KEY FIX: update state without re-rendering
+  nameIn.addEventListener('input',()=>{
+    const e=state.exercises.find(e=>e.id===ex.id); if(e){ e.name=nameIn.value; saveState(); }
+  });
+
+  const sel=document.createElement('select'); sel.className='muscle-sel';
+  MUSCLES.forEach(m=>{ const o=document.createElement('option');
+    o.value=m; o.textContent=m; if(m===ex.muscle)o.selected=true; sel.appendChild(o); });
+  sel.addEventListener('change',()=>{
+    const e=state.exercises.find(e=>e.id===ex.id);
+    if(e){ e.muscle=sel.value; saveState(); }
+  });
+
+  hl.appendChild(nameIn); hl.appendChild(sel);
+
+  const del=document.createElement('button'); del.className='btn-del'; del.textContent='✕';
+  del.addEventListener('click',()=>deleteEx(ex.id));
+
+  head.appendChild(hl); head.appendChild(del); card.appendChild(head);
+
+  // ─ rest row ─
+  const rr=document.createElement('div'); rr.className='rest-row';
+  const rl=document.createElement('span'); rl.className='rest-lbl'; rl.textContent='DESCANSO';
+  const rm=document.createElement('button'); rm.className='btn-sm'; rm.textContent='−';
+  rm.addEventListener('click',()=>changeRest(ex.id,-10));
+  const rv=document.createElement('span'); rv.className='rest-val'; rv.dataset.rv='';
+  rv.textContent=ex.restSeconds+'s';
+  const rp=document.createElement('button'); rp.className='btn-sm'; rp.textContent='+';
+  rp.addEventListener('click',()=>changeRest(ex.id,10));
+  rr.append(rl,rm,rv,rp); card.appendChild(rr);
+
+  // ─ sets header ─
+  const sh=document.createElement('div'); sh.className='sets-hdr';
+  sh.innerHTML='<span></span><span class="col-lbl">Reps</span><span class="col-lbl">Peso</span><span></span>';
+  card.appendChild(sh);
+
+  // ─ sets container ─
+  const sc=document.createElement('div'); sc.dataset.sc='';
+  ex.sets.forEach((s,i)=>sc.appendChild(buildSetRow(ex,s,i)));
+  card.appendChild(sc);
+
+  // ─ add set ─
+  const as=document.createElement('button'); as.className='btn-add-set'; as.textContent='+ Serie';
+  as.addEventListener('click',()=>addSet(ex.id));
+  card.appendChild(as);
+
+  return card;
+}
+
+function patchCard(card,ex){
+  // rest val
+  const rv=card.querySelector('[data-rv]'); if(rv) rv.textContent=ex.restSeconds+'s';
+  // sets
+  const sc=card.querySelector('[data-sc]'); if(!sc) return;
+  sc.querySelectorAll('.set-row').forEach(r=>{ if(!ex.sets.find(s=>s.id==r.dataset.sid)) r.remove(); });
+  ex.sets.forEach((s,i)=>{
+    let row=sc.querySelector(`.set-row[data-sid="${s.id}"]`);
+    if(!row){ sc.appendChild(buildSetRow(ex,s,i)); }
+    else{
+      const n=row.querySelector('.set-num'); if(n) n.textContent=i+1;
+      row.classList.toggle('done',s.done);
+      const cb=row.querySelector('.btn-check');
+      if(cb){ cb.classList.toggle('done',s.done); cb.textContent=s.done?'✓':''; }
+    }
+  });
+}
+
+function buildSetRow(ex,s,idx){
+  const row=document.createElement('div');
+  row.className='set-row'+(s.done?' done':''); row.dataset.sid=s.id;
+
+  const num=document.createElement('span'); num.className='set-num'; num.textContent=idx+1;
+  row.appendChild(num);
+  row.appendChild(buildNumCtrl(ex.id,s.id,'reps',s.reps,1,1,'reps'));
+  row.appendChild(buildNumCtrl(ex.id,s.id,'weight',s.weight,0,2.5,'kg'));
+
+  const cb=document.createElement('button'); cb.className='btn-check'+(s.done?' done':'');
+  cb.textContent=s.done?'✓':'';
+  cb.addEventListener('click',()=>toggleSet(ex.id,s.id));
+  row.appendChild(cb);
+  return row;
+}
+
+function buildNumCtrl(exId,setId,field,val,min,step,unit){
+  const ctrl=document.createElement('div'); ctrl.className='set-ctrl';
+  const mn=document.createElement('button'); mn.className='btn-sm'; mn.textContent='−';
+  const inp=document.createElement('input'); inp.type='number'; inp.className='num-in';
+  inp.value=val; inp.min=min; inp.step=step; inp.autocomplete='off';
+  const pl=document.createElement('button'); pl.className='btn-sm'; pl.textContent='+';
+  const u=document.createElement('span'); u.className='unit'; u.textContent=unit;
+
+  function apply(v){
+    inp.value=v;
+    const ex=state.exercises.find(e=>e.id===exId); if(!ex) return;
+    const s=ex.sets.find(s=>s.id===setId); if(!s) return;
+    s[field]=v; saveState(); updateProgress();
+  }
+  mn.addEventListener('click',e=>{e.preventDefault();
+    const v=field==='weight'?Math.max(min,parseFloat((parseFloat(inp.value)-step).toFixed(1))):Math.max(min,parseFloat(inp.value)-step);
+    apply(v);
+  });
+  pl.addEventListener('click',e=>{e.preventDefault();
+    const v=field==='weight'?parseFloat((parseFloat(inp.value)+step).toFixed(1)):parseFloat(inp.value)+step;
+    apply(v);
+  });
+  inp.addEventListener('change',()=>{
+    apply(Math.max(min,parseFloat(inp.value)||0));
+  });
+  ctrl.append(mn,inp,u,pl);
+  return ctrl;
+}
+
+// ── MUTATIONS ─────────────────────────────────────────────────────────────────
+function changeRest(exId,delta){
+  const ex=state.exercises.find(e=>e.id===exId); if(!ex) return;
+  ex.restSeconds=Math.max(10,ex.restSeconds+delta); saveState();
+  const c=document.querySelector(`.ex-card[data-eid="${exId}"]`);
+  if(c){const rv=c.querySelector('[data-rv]');if(rv)rv.textContent=ex.restSeconds+'s';}
+}
+
+function toggleSet(exId,setId){
+  const ex=state.exercises.find(e=>e.id===exId); if(!ex) return;
+  const s=ex.sets.find(s=>s.id===setId); if(!s) return;
+  s.done=!s.done; saveState();
+  const card=document.querySelector(`.ex-card[data-eid="${exId}"]`);
+  if(card) patchCard(card,ex);
+  updateProgress();
+  if(s.done) startRest(ex.restSeconds, ex.name||ex.muscle, ex.id);
+}
+
+function addSet(exId){
+  const ex=state.exercises.find(e=>e.id===exId); if(!ex) return;
+  const last=ex.sets[ex.sets.length-1];
+  const ns=makeSet(last.reps,last.weight); ex.sets.push(ns); saveState();
+  const sc=document.querySelector(`.ex-card[data-eid="${exId}"] [data-sc]`);
+  if(sc) sc.appendChild(buildSetRow(ex,ns,ex.sets.length-1));
+  updateProgress();
+}
+
+function deleteEx(exId){
+  state.exercises=state.exercises.filter(e=>e.id!==exId); saveState();
+  const c=document.querySelector(`.ex-card[data-eid="${exId}"]`); if(c) c.remove();
+  updateProgress();
+}
+
+function addExercise(){
+  const ex=makeEx(); state.exercises.push(ex); saveState();
+  const ct=document.getElementById('exercises-container');
+  ct.appendChild(buildCard(ex)); updateProgress();
+  setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),50);
+}
+
+// ── END ───────────────────────────────────────────────────────────────────────
+function confirmEnd(){
+  const total=state.exercises.reduce((a,e)=>a+e.sets.length,0);
+  const done=state.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+  if(done<total && !confirm(`Tienes ${total-done} series sin completar. ¿Finalizar igualmente?`)) return;
+  endSession();
+}
+
+function endSession(){
+  clearInterval(timerIv);
+  document.getElementById('overlay').classList.remove('on');
+  const total=state.exercises.reduce((a,e)=>a+e.sets.length,0);
+  const done=state.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+  const vol=state.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).reduce((b,s)=>b+s.weight*s.reps,0),0);
+  const min=state.startTime?Math.round((Date.now()-state.startTime)/60000):0;
+  document.getElementById('end-sub').textContent=state.sessionName.toUpperCase()+(state.muscles.length?' · '+state.muscles.join(', '):'');
+  document.getElementById('end-stats').innerHTML=`
+    <div class="stat-row"><span class="stat-lbl">Duración</span><span class="stat-val">${min} min</span></div>
+    <div class="stat-row"><span class="stat-lbl">Series hechas</span><span class="stat-val">${done}/${total}</span></div>
+    <div class="stat-row"><span class="stat-lbl">Volumen total</span><span class="stat-val">${vol.toLocaleString('es-ES')} kg</span></div>
+    <div class="stat-row"><span class="stat-lbl">Ejercicios</span><span class="stat-val">${state.exercises.length}</span></div>`;
+  show('end'); playAlarm(); releaseWakeLock();
+}
+
+function newSession(){
+  state={screen:'start',sessionName:'',muscles:[],exercises:[],startTime:null};
+  saveState();
+  document.getElementById('start-name').value='';
+  document.getElementById('exercises-container').innerHTML='';
+  buildGrid(); show('start');
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────────────────
+let _currentExId = null;
+
+function startRest(sec, name, exId){
+  clearInterval(timerIv); tRem=sec; tTotal=sec; _currentExId=exId||null; ensureAudio();
+  const ov=document.getElementById('overlay'), num=document.getElementById('t-num'),
+        lbl=document.getElementById('t-lbl'), exEl=document.getElementById('t-ex'),
+        arc=document.getElementById('arc');
+  num.className='t-num'; arc.style.stroke='#c8f542'; arc.style.strokeDashoffset=CIRC;
+  lbl.textContent='Descanso'; exEl.textContent=name; ov.classList.add('on');
+  // show next exercise name
+  const nextEx = getNextExercise(exId);
+  const nl = document.getElementById('swipe-next-label');
+  nl.textContent = nextEx ? '↓ ' + (nextEx.name || nextEx.muscle) : '';
+  // reset swipe
+  resetSwipe();
+  function tick(){
+    num.textContent=tRem;
+    arc.style.strokeDashoffset=CIRC*(1-(tTotal-tRem)/tTotal);
+    if(tRem<=3&&tRem>0) playTick();
+    if(tRem<=0){ clearInterval(timerIv); playAlarm();
+      num.textContent='✓'; num.className='t-num flash';
+      lbl.textContent='¡A por ello!'; arc.style.strokeDashoffset=0; arc.style.stroke='#f5a623';
+      setTimeout(()=>ov.classList.remove('on'),2200); return; }
+    tRem--;
+  }
+  tick(); timerIv=setInterval(tick,1000);
+}
+
+function getNextExercise(exId){
+  if(!exId) return null;
+  const idx = state.exercises.findIndex(e=>e.id===exId);
+  return idx>=0 && idx<state.exercises.length-1 ? state.exercises[idx+1] : null;
+}
+
+function skipRest(){
+  clearInterval(timerIv);
+  document.getElementById('overlay').classList.remove('on');
+  document.getElementById('arc').style.stroke='#c8f542';
+}
+
+function skipAndNext(){
+  const nextEx = getNextExercise(_currentExId);
+  skipRest();
+  if(nextEx){
+    setTimeout(()=>{
+      const card = document.querySelector(`.ex-card[data-eid="${nextEx.id}"]`);
+      if(card) card.scrollIntoView({behavior:'smooth', block:'center'});
+    }, 150);
+  }
+}
+
+// ── SWIPE BAR ─────────────────────────────────────────────────────────────────
+function resetSwipe(){
+  const thumb = document.getElementById('swipe-thumb');
+  thumb.classList.remove('released','success');
+  thumb.style.transition='';
+  thumb.style.left='4px';
+  thumb.textContent='→';
+  thumb.style.background='var(--accent)';
+}
+
+function initSwipe(){
+  const wrap  = document.getElementById('swipe-wrap');
+  const thumb = document.getElementById('swipe-thumb');
+  let dragging=false, startX=0, currentX=0;
+  const maxTravel = () => wrap.offsetWidth - 48 - 8; // wrap - thumb - margins
+
+  function onStart(e){
+    dragging=true; startX = (e.touches?e.touches[0].clientX:e.clientX);
+    thumb.style.transition='none';
+    e.preventDefault();
+  }
+  function onMove(e){
+    if(!dragging) return;
+    const x=(e.touches?e.touches[0].clientX:e.clientX);
+    currentX=Math.max(0,Math.min(x-startX, maxTravel()));
+    thumb.style.left=(4+currentX)+'px';
+    // colour gradient as you drag
+    const pct=currentX/maxTravel();
+    const r=Math.round(200+45*pct), g=Math.round(245-79*pct), b=Math.round(66+0*pct);
+    thumb.style.background=`rgb(${r},${g},${b})`;
+    e.preventDefault();
+  }
+  function onEnd(e){
+    if(!dragging) return; dragging=false;
+    const pct=currentX/maxTravel();
+    if(pct>0.82){
+      // SUCCESS
+      thumb.classList.add('success');
+      thumb.style.left=(4+maxTravel())+'px';
+      thumb.textContent='✓';
+      setTimeout(()=>skipAndNext(), 300);
+    } else {
+      // SNAP BACK
+      thumb.classList.add('released');
+      thumb.style.transition='left 0.3s cubic-bezier(.4,0,.2,1)';
+      thumb.style.left='4px';
+      thumb.style.background='var(--accent)';
+      setTimeout(()=>thumb.classList.remove('released'),350);
+    }
+    currentX=0;
+  }
+
+  // touch
+  thumb.addEventListener('touchstart', onStart, {passive:false});
+  document.addEventListener('touchmove',  onMove,  {passive:false});
+  document.addEventListener('touchend',   onEnd);
+  // mouse (desktop)
+  thumb.addEventListener('mousedown', onStart);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup',   onEnd);
+}
+
+// ── AUDIO ─────────────────────────────────────────────────────────────────────
+function ensureAudio(){ if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); }
+function playTick(){
+  ensureAudio(); const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination); o.frequency.value=660;
+  g.gain.setValueAtTime(0.12,audioCtx.currentTime);
+  g.gain.linearRampToValueAtTime(0,audioCtx.currentTime+0.08);
+  o.start();o.stop(audioCtx.currentTime+0.1);
+}
+function playAlarm(){
+  ensureAudio();
+  [[880,0,0.15],[1050,0.22,0.15],[1320,0.44,0.35]].forEach(([f,s,d])=>{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination); o.frequency.value=f;
+    g.gain.setValueAtTime(0,audioCtx.currentTime+s);
+    g.gain.linearRampToValueAtTime(0.6,audioCtx.currentTime+s+0.02);
+    g.gain.linearRampToValueAtTime(0,audioCtx.currentTime+s+d);
+    o.start(audioCtx.currentTime+s);o.stop(audioCtx.currentTime+s+d+0.05);
+  });
+}
+
+// ── WAKE LOCK ─────────────────────────────────────────────────────────────────
+async function requestWakeLock(){
+  try{ if('wakeLock' in navigator){
+    wakeLock=await navigator.wakeLock.request('screen');
+    document.getElementById('wdot').style.display='inline-block';
+    wakeLock.addEventListener('release',()=>document.getElementById('wdot').style.display='none');
+  }}catch(e){}
+}
+function releaseWakeLock(){ if(wakeLock){wakeLock.release();wakeLock=null;} }
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState==='visible'&&state.screen==='app') requestWakeLock();
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+loadState();
+buildGrid();
+initSwipe();
+if(state.screen==='app'&&state.exercises.length){
+  document.getElementById('start-name').value=state.sessionName||'';
+  show('app'); renderHeader(); renderExercises(); requestWakeLock();
+} else {
+  state.screen='start'; show('start');
+  if(state.sessionName) document.getElementById('start-name').value=state.sessionName;
+}
+</script>
+</body>
+</html>
